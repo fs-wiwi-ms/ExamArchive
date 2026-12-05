@@ -19,6 +19,7 @@ import ms.wiwi.examarchive.services.JteLocalizer;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -110,38 +111,11 @@ public class ExamAIController {
         List<String> profIDs = context.formParams("profid");
         List<Professor> professors = repository.searchProfessorsForModule(moduleID, null, null);
         professors = professors.stream().filter(professor -> profIDs.contains(professor.professorID())).toList();
+        Locale locale = JteLocalizer.getLocale();
         String jobID = aiService.generateExam(year, professors, moduleID, user, job -> {
             if (job.wantsNotification()) {
-                Module module = repository.getModule(job.moduleid());
-                String email = """
-                        Hallo %s,
-                        
-                        deine Klausur für das Modul %d wurde erfolgreich generiert und steht ab sofort für dich bereit.
-                        
-                        Um sie herunterzuladen, logge dich einfach im Klausurarchiv ein und klicke oben rechts auf den Button „Meine Klausuren“.
-                        
-                        Bei Fragen oder Problemen kannst du dich jederzeit gerne bei uns melden.
-                        
-                        Viele Grüße
-                        Deine Fachschaft WiWi
-                        
-                        ---
-                        
-                        Hello %s,
-                        
-                        your exam for module %d has been successfully generated and is now ready for you.
-                        
-                        To download it, simply log in and click on the "My Exams" button in the top right corner.
-                        
-                        If you have any questions or run into any issues, feel free to reach out to us anytime.
-                        
-                        Best regards,
-                        Your Student Council (Fachschaft WiWi)
-                        """;
-                email.replaceAll("/%s/g", user.firstname());
-                email.replaceAll("/%d/g", module.name());
                 if (job.status() == ExamAIStatus.DONE) {
-                    emailService.sendEmail(user, "ExamAI: Deine Klausur ist fertig", email);
+                    sendCompletionEmail(user, repository.getModule(job.moduleid()), locale);
                 }
                 return;
             }
@@ -149,7 +123,7 @@ public class ExamAIController {
             if (sseClient == null) {
                 return;
             }
-            sseClient.sendEvent("message", renderJob(job));
+            sseClient.sendEvent("message", renderJob(job, locale));
             if (job.status() == ExamAIStatus.DONE || job.status() == ExamAIStatus.FAILED) {
                 sseClient.sendEvent("sse-stop", "sse-stop");
                 sseClient.close();
@@ -202,5 +176,25 @@ public class ExamAIController {
         StringOutput output = new StringOutput();
         templateEngine.render("examAILoading.jte", Map.of("job", job), output);
         return output.toString();
+    }
+
+    private String renderJob(ExamAIJob job, Locale locale) {
+        JteLocalizer.setLocale(locale);
+        try {
+            return renderJob(job);
+        } finally {
+            JteLocalizer.clear();
+        }
+    }
+
+    private void sendCompletionEmail(User user, Module module, Locale locale) {
+        JteLocalizer.setLocale(locale);
+        try {
+            String subject = JteLocalizer.lookup("examai.email.subject");
+            String content = JteLocalizer.lookup("examai.email.body").formatted(user.firstname(), module.name());
+            emailService.sendEmail(user, subject, content);
+        } finally {
+            JteLocalizer.clear();
+        }
     }
 }
