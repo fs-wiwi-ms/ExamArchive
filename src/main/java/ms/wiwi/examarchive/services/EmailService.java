@@ -4,6 +4,7 @@ import jakarta.mail.*;
 import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
+import ms.wiwi.examarchive.model.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -90,5 +91,9 @@ public class EmailService {
                 logger.error("Failed to send email", e);
             }
         });
+    }
+
+    public void sendEmail(User user, String subject, String content){
+        sendEmails(List.of(user.email()), subject, content);
     }
 }

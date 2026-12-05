@@ -274,13 +274,14 @@ public class ExamArchive {
         ShowModuleController showModuleHandler = new ShowModuleController(repository);
         config.routes.get("/exams/module/{moduleid}", showModuleHandler::handleGet);
         config.routes.post("/exams/module/{moduleid}/filter", showModuleHandler::handleFilter);
-        ExamAIController examAIController = new ExamAIController(repository, aiService, openAiClient, apiKeyEncryptionService);
+        ExamAIController examAIController = new ExamAIController(repository, aiService, openAiClient, emailService, apiKeyEncryptionService);
         config.routes.get("/exams/module/{moduleid}/examai", examAIController::handleGet);
         config.routes.post("/exams/module/{moduleid}/examai", examAIController::handlePost);
         config.routes.sse("/exams/ai/job/{jobid}", examAIController::handleSse);
         config.routes.get("/exams/apikey", examAIController::handleGetApiKey);
         config.routes.post("/exams/apikey", examAIController::handlePostApiKey);
         config.routes.post("/exams/apikey/delete", examAIController::handleDeleteApiKey);
+        config.routes.post("/exams/ai/job/{jobid}/notify", examAIController::handleSendEmail);
         AddExamController addExamController = new AddExamController(repository, s3Service, emailService, pdfService);
         config.routes.get("/exams/upload", addExamController::handleGet);
         config.routes.post("/exams/upload", addExamController::handlePost);

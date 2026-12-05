@@ -37,7 +37,7 @@ public class OpenAIClient {
 
     public OpenAIClient(String apiBaseUrl, String scanPrompt, String planPrompt, String generatePrompt, int concurrentRequests, String llmModelPlan, String llmModelScan, String llmModelGen, boolean verbose) {
         this.apiBaseUrl = apiBaseUrl;
-        this.httpClient = new OkHttpClient.Builder().callTimeout(Duration.of(10, ChronoUnit.MINUTES)).readTimeout(Duration.of(10, ChronoUnit.MINUTES)).connectTimeout(Duration.of(15, ChronoUnit.SECONDS)).connectionPool(new ConnectionPool(10, 6, TimeUnit.MINUTES)).build();
+        this.httpClient = new OkHttpClient.Builder().callTimeout(Duration.of(20, ChronoUnit.MINUTES)).readTimeout(Duration.of(20, ChronoUnit.MINUTES)).connectTimeout(Duration.of(30, ChronoUnit.SECONDS)).connectionPool(new ConnectionPool(15, 10, TimeUnit.MINUTES)).build();
         this.scanPrompt = scanPrompt;
         this.planPrompt = planPrompt;
         this.generatePrompt = generatePrompt;

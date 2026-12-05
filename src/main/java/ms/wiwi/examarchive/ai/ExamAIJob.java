@@ -12,11 +12,21 @@ public final class ExamAIJob {
     private ExamAIStatus status;
     private int taskCount;
     private final AtomicInteger doneTaskCount = new AtomicInteger(0);
+    private boolean notification;
     public ExamAIJob(String id, String moduleID, ExamAIStatus status, User user) {
         this.id = id;
         this.status = status;
         this.moduleid = moduleID;
         this.user = user;
+        this.notification = false;
+    }
+
+    public boolean wantsNotification() {
+        return notification;
+    }
+
+    public boolean enableNotification() {
+        return notification = true;
     }
 
     public String id() {

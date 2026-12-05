@@ -9,10 +9,12 @@ import ms.wiwi.examarchive.Repository;
 import ms.wiwi.examarchive.ai.ExamAIJob;
 import ms.wiwi.examarchive.ai.ExamAIStatus;
 import ms.wiwi.examarchive.ai.OpenAIClient;
+import ms.wiwi.examarchive.model.Module;
 import ms.wiwi.examarchive.model.Professor;
 import ms.wiwi.examarchive.model.User;
 import ms.wiwi.examarchive.services.AIService;
 import ms.wiwi.examarchive.services.ApiKeyEncryptionService;
+import ms.wiwi.examarchive.services.EmailService;
 import ms.wiwi.examarchive.services.JteLocalizer;
 import org.jetbrains.annotations.NotNull;
 
@@ -26,12 +28,14 @@ public class ExamAIController {
     private final TemplateEngine templateEngine;
     private final AIService aiService;
     private final OpenAIClient openAIClient;
+    private final EmailService emailService;
     private final ApiKeyEncryptionService apiKeyEncryptionService;
     private final Map<String, SseClient>  sseClients = new ConcurrentHashMap<>();
 
-    public ExamAIController(Repository repo, AIService aiService, OpenAIClient openAIClient, ApiKeyEncryptionService apiKeyEncryptionService) {
+    public ExamAIController(Repository repo, AIService aiService, OpenAIClient openAIClient, EmailService emailService, ApiKeyEncryptionService apiKeyEncryptionService) {
         this.repository = repo;
         this.aiService = aiService;
+        this.emailService = emailService;
         this.templateEngine = TemplateEngine.createPrecompiled(ContentType.Html);
         this.openAIClient = openAIClient;
         this.apiKeyEncryptionService = apiKeyEncryptionService;
@@ -107,6 +111,40 @@ public class ExamAIController {
         List<Professor> professors = repository.searchProfessorsForModule(moduleID, null, null);
         professors = professors.stream().filter(professor -> profIDs.contains(professor.professorID())).toList();
         String jobID = aiService.generateExam(year, professors, moduleID, user, job -> {
+            if (job.wantsNotification()) {
+                Module module = repository.getModule(job.moduleid());
+                String email = """
+                        Hallo %s,
+                        
+                        deine Klausur für das Modul %d wurde erfolgreich generiert und steht ab sofort für dich bereit.
+                        
+                        Um sie herunterzuladen, logge dich einfach im Klausurarchiv ein und klicke oben rechts auf den Button „Meine Klausuren“.
+                        
+                        Bei Fragen oder Problemen kannst du dich jederzeit gerne bei uns melden.
+                        
+                        Viele Grüße
+                        Deine Fachschaft WiWi
+                        
+                        ---
+                        
+                        Hello %s,
+                        
+                        your exam for module %d has been successfully generated and is now ready for you.
+                        
+                        To download it, simply log in and click on the "My Exams" button in the top right corner.
+                        
+                        If you have any questions or run into any issues, feel free to reach out to us anytime.
+                        
+                        Best regards,
+                        Your Student Council (Fachschaft WiWi)
+                        """;
+                email.replaceAll("/%s/g", user.firstname());
+                email.replaceAll("/%d/g", module.name());
+                if (job.status() == ExamAIStatus.DONE) {
+                    emailService.sendEmail(user, "ExamAI: Deine Klausur ist fertig", email);
+                }
+                return;
+            }
             SseClient sseClient = sseClients.get(job.id());
             if (sseClient == null) {
                 return;
@@ -144,6 +182,20 @@ public class ExamAIController {
             client.sendEvent("sse-stop", "sse-stop");
             client.close();
         }
+    }
+
+    public void handleSendEmail(Context context){
+        User sessionUser = context.sessionAttribute("user");
+        if (sessionUser == null) {
+            return;
+        }
+        String jobID = context.pathParam("jobid");
+        ExamAIJob currentJob = aiService.getJob(jobID);
+        if(currentJob == null){
+            return;
+        }
+        currentJob.enableNotification();
+        context.header("HX-Redirect", "/exams/search");
     }
 
     private String renderJob(ExamAIJob job) {
