@@ -169,6 +169,9 @@ public class ExamAIController {
         if(currentJob == null){
             return;
         }
+        if(!currentJob.user().id().equals(sessionUser.id())){
+            return;
+        }
         currentJob.enableNotification();
         context.header("HX-Redirect", "/exams/search");
     }
