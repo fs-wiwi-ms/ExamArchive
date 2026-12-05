@@ -151,7 +151,8 @@ public class ExamAIController {
         client.keepAlive();
         sseClients.put(jobID, client);
         client.onClose(() -> sseClients.remove(jobID));
-        client.sendEvent("message", renderJob(currentJob));
+        Locale locale = client.ctx().attribute("locale");
+        client.sendEvent("message", renderJob(currentJob, locale));
         if (currentJob.status() == ExamAIStatus.DONE || currentJob.status() == ExamAIStatus.FAILED) {
             client.sendEvent("sse-stop", "sse-stop");
             client.close();

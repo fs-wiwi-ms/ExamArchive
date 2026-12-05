@@ -353,6 +353,7 @@ public class ExamArchive {
                     locale = Locale.ENGLISH;
                 }
             }
+            ctx.attribute("locale", locale);
             JteLocalizer.setLocale(locale);
         });
         if (!appConfig.developmentMode()) {
