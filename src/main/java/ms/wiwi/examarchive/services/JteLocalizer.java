@@ -8,8 +8,10 @@ import java.util.ResourceBundle;
 public class JteLocalizer {
 
     private static final ThreadLocal<LocalizationSupport> localizer = new ThreadLocal<>();
+    private static final ThreadLocal<Locale> currentLocale = new ThreadLocal<>();
 
     public static void setLocale(Locale locale) {
+        currentLocale.set(locale);
         localizer.set(new LocalizationSupport() {
             private final ResourceBundle bundle = ResourceBundle.getBundle("translation.lang", locale);
 
@@ -21,6 +23,10 @@ public class JteLocalizer {
                 return "!" + key + "!";
             }
         });
+    }
+
+    public static Locale getLocale() {
+        return currentLocale.get();
     }
 
     public static Content get(String key) {
@@ -37,5 +43,6 @@ public class JteLocalizer {
 
     public static void clear() {
         localizer.remove();
+        currentLocale.remove();
     }
 }
