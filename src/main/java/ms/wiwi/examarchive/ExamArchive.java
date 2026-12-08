@@ -65,7 +65,10 @@ public class ExamArchive {
         logger.info("Initializing database connection");
         this.dbManager = createDatabaseManager();
         repository = new Repository(dbManager);
-        Runtime.getRuntime().addShutdownHook(new Thread(dbManager::close));
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            repository.close();
+            dbManager.close();
+        }));
 
         logger.info("Connecting to S3");
         s3Service = createS3Service();

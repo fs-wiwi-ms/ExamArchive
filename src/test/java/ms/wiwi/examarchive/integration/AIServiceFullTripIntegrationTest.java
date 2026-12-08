@@ -105,6 +105,9 @@ public class AIServiceFullTripIntegrationTest {
 
     @AfterAll
     static void tearDownDatabase() {
+        if (repository != null) {
+            repository.close();
+        }
         if (databaseService != null) {
             databaseService.close();
         }
