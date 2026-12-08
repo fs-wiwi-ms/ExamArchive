@@ -338,10 +338,9 @@ public class AIService {
 
     private void updateJobStatusAndNotify(ExamAIJob job, ExamAIStatus status, Consumer<ExamAIJob> onUpdate, String error) {
         jobs.put(job.id(), job);
-        if (error != null) {
-            job.errorMessage(error);
+        if (!job.updateStatus(status, error)) {
+            return;
         }
-        job.status(status);
         onUpdate.accept(job);
         if (status == ExamAIStatus.DONE || status == ExamAIStatus.FAILED) {
             String jobId = job.id();
