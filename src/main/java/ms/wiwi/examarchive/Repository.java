@@ -14,11 +14,14 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
-public class Repository {
+public class Repository implements AutoCloseable {
 
     private final DatabaseService dbManager;
+    private final ExecutorService searchViewRefreshExecutor = Executors.newSingleThreadExecutor();
     Logger logger = LoggerFactory.getLogger(Repository.class);
     private List<ModuleSearchResultDTO> topModulesCache = new ArrayList<>();
     private Instant lastTopModulesCacheUpdate = Instant.MIN;
@@ -461,7 +464,7 @@ public class Repository {
     }
 
     private void refreshModuleSearchView() {
-        CompletableFuture.runAsync(() -> {
+        searchViewRefreshExecutor.submit(() -> {
             try (Connection connection = dbManager.getConnection();
                  Statement statement = connection.createStatement()) {
                 statement.executeUpdate("REFRESH MATERIALIZED VIEW CONCURRENTLY module_search_view");
@@ -469,6 +472,19 @@ public class Repository {
                 logger.error("Could not refresh module search view", e);
             }
         });
+    }
+
+    @Override
+    public void close() {
+        searchViewRefreshExecutor.shutdown();
+        try {
+            if (!searchViewRefreshExecutor.awaitTermination(10, TimeUnit.SECONDS)) {
+                searchViewRefreshExecutor.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            searchViewRefreshExecutor.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
     }
 
     public List<ProfessorExamDTO> getExamsAndProfessors(String moduleID) {

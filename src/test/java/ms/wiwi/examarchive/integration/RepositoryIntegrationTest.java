@@ -57,6 +57,7 @@ public class RepositoryIntegrationTest {
 
     @AfterAll
     static void tearDown() {
+        repository.close();
         databaseService.close();
     }
 

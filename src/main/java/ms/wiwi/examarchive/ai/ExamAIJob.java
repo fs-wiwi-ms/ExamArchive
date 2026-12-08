@@ -7,9 +7,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class ExamAIJob {
     private final String id;
     private final String moduleid;
-    private String errorMessage;
+    private volatile String errorMessage;
     private final User user;
-    private ExamAIStatus status;
+    private volatile ExamAIStatus status;
     private int taskCount;
     private final AtomicInteger doneTaskCount = new AtomicInteger(0);
     private boolean notification;
@@ -25,8 +25,8 @@ public final class ExamAIJob {
         return notification;
     }
 
-    public boolean enableNotification() {
-        return notification = true;
+    public void enableNotification() {
+        notification = true;
     }
 
     public String id() {
@@ -49,12 +49,20 @@ public final class ExamAIJob {
         return errorMessage;
     }
 
-    public void status(ExamAIStatus status){
+    /**
+     * Updates the job status unless it has already reached a terminal state.
+     *
+     * @return whether the status was updated
+     */
+    public synchronized boolean updateStatus(ExamAIStatus status, String errorMessage) {
+        if (this.status == ExamAIStatus.DONE || this.status == ExamAIStatus.FAILED) {
+            return false;
+        }
         this.status = status;
-    }
-
-    public void errorMessage(String errorMessage){
-        this.errorMessage = errorMessage;
+        if (errorMessage != null) {
+            this.errorMessage = errorMessage;
+        }
+        return true;
     }
 
     public int getTaskCount() {
